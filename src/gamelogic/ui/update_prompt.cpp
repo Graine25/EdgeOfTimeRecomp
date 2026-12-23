@@ -19,6 +19,7 @@
 #include "platform/update_api.h"
 
 REX_EXTERN(__imp__eot_HUDSavegameSelect_UpdateActive); // (this r3, dt f1)
+REX_EXTERN(__imp__eot_LegalScreen_UpdateLegalScreen);  // (this r3, dt f1)
 
 namespace eot::ui::update {
 namespace {
@@ -34,6 +35,11 @@ constexpr uint32_t kTitleOff = 32;
 constexpr uint32_t kBodyOff = 84;
 // The save screen has finished opening before a window goes over it.
 constexpr uint32_t kSettleFrames = 30;
+// Seconds the legal screen has shown, and the time at which it leaves.
+constexpr uint32_t kLegalElapsedOff = 36;
+constexpr uint32_t kLegalDuration = 0x880842C8;
+// How long the boot waits for a slow check before it carries on without it.
+constexpr std::chrono::seconds kBootPatience{5};
 constexpr float kFailedSeconds = 8.0f;
 
 enum class Popup { kNone, kOffer, kRestart };
@@ -47,6 +53,7 @@ bool g_restart_offered = false;
 bool g_failed_seen = false;
 clock::time_point g_failed_at{};
 bool g_noticed = false;
+clock::time_point g_held_at{};
 
 eot_update_info Poll() {
   static const auto poll = reinterpret_cast<void (*)(eot_update_info *)>(HostEntryPoint("eot_update_poll"));
@@ -94,12 +101,8 @@ bool Open(const PPCContext &ctx, uint8_t *base, Popup which, const char *title, 
   return true;
 }
 
-void Menu(const PPCContext &ctx, uint8_t *base) {
-  const auto now = clock::now();
-  if (now - g_menu_seen > std::chrono::milliseconds(500))
-    g_frames = 0;
-  g_menu_seen = now;
-  if (++g_frames < kSettleFrames || g_popup != Popup::kNone)
+void Offer(const PPCContext &ctx, uint8_t *base) {
+  if (g_popup != Popup::kNone)
     return;
   const eot_update_info info = Poll();
   if (info.state == EOT_UPDATE_AVAILABLE && !g_offered) {
@@ -109,6 +112,34 @@ void Menu(const PPCContext &ctx, uint8_t *base) {
   } else if (info.state == EOT_UPDATE_READY && !g_restart_offered) {
     g_restart_offered = Open(ctx, base, Popup::kRestart, "REEOT_READY_TITLE", "REEOT_READY_BODY");
   }
+}
+
+// Whether the boot stays on the legal screen for the updater.
+bool Holding() {
+  if (g_popup != Popup::kNone)
+    return true;
+  const uint32_t state = Poll().state;
+  if (state == EOT_UPDATE_DOWNLOADING)
+    return true;
+  const bool waiting = state == EOT_UPDATE_CHECKING || (state == EOT_UPDATE_AVAILABLE && !g_offered) ||
+                       (state == EOT_UPDATE_READY && !g_restart_offered);
+  if (!waiting) {
+    g_held_at = {};
+    return false;
+  }
+  if (g_held_at == clock::time_point{})
+    g_held_at = clock::now();
+  return clock::now() - g_held_at < kBootPatience;
+}
+
+// The save screen asks too, for a check that outlasted the boot.
+void Menu(const PPCContext &ctx, uint8_t *base) {
+  const auto now = clock::now();
+  if (now - g_menu_seen > std::chrono::milliseconds(500))
+    g_frames = 0;
+  g_menu_seen = now;
+  if (++g_frames >= kSettleFrames)
+    Offer(ctx, base);
 }
 
 }
@@ -165,6 +196,17 @@ bool PopupClosed(uint32_t config, uint32_t choice) {
   return true;
 }
 
+}
+
+// Stops the screen's clock just short of leaving, faded out, until the updater is done.
+REX_HOOK_RAW(eot_LegalScreen_UpdateLegalScreen) {
+  const float elapsed = eot::mem::load<float>(ctx.r3.u32 + eot::ui::update::kLegalElapsedOff);
+  const float duration = eot::mem::load<float>(eot::ui::update::kLegalDuration);
+  if (elapsed + static_cast<float>(ctx.f1.f64) >= duration && eot::ui::update::Holding()) {
+    eot::ui::update::Offer(ctx, base);
+    ctx.f1.f64 = 0.0;
+  }
+  __imp__eot_LegalScreen_UpdateLegalScreen(ctx, base);
 }
 
 REX_HOOK_RAW(eot_HUDSavegameSelect_UpdateActive) {

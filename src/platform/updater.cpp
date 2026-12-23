@@ -512,6 +512,12 @@ void StartUpdateCheck(const fs::path &install_root, const fs::path &game) {
   for (const auto &entry : fs::directory_iterator(ProgramDir(), ec))
     if (entry.path().extension() == ".old")
       fs::remove(entry.path(), ec);
+#elif defined(__APPLE__)
+  // The app the last update replaced.
+  if (InAppBundle()) {
+    std::error_code ec;
+    fs::remove_all(ProgramDir().parent_path().parent_path().parent_path() / ".eot-update", ec);
+  }
 #endif
   if (!REXCVAR_GET(eot_update_check)) {
     g_state = EOT_UPDATE_CURRENT;

@@ -2122,7 +2122,7 @@ out_directory_path = "generated/gamelogic"
 0x8838CA70 = { size = 0x38 }
 0x8838CAB8 = { size = 0x110 }
 0x8838CBC8 = { name = "eot_LegalScreen_EnterLegalScreen", size = 0xDC }
-0x8838CCA8 = { size = 0x1E0 }
+0x8838CCA8 = { name = "eot_LegalScreen_UpdateLegalScreen", size = 0x1E0 }
 0x8838CE88 = { size = 0x8 }
 0x8838CE90 = { name = "eot_LegalScreen_EnterLoading", size = 0x94 }
 0x8838D020 = { name = "eot_GLInstanciateLegalControl", size = 0x214 }
