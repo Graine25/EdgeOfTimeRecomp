@@ -2,6 +2,7 @@ function(reeot_write_build_info out_header)
     set(REEOT_GIT_COMMIT "unknown")
     set(REEOT_GIT_BRANCH "unknown")
     set(REEOT_GIT_DIRTY 0)
+    set(REEOT_COMMIT_TIME 0)
 
     find_package(Git QUIET)
     if(GIT_FOUND)
@@ -28,6 +29,13 @@ function(reeot_write_build_info out_header)
         execute_process(COMMAND ${GIT_EXECUTABLE} status --porcelain --untracked-files=no
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} ERROR_QUIET
             OUTPUT_VARIABLE worktree_status)
+
+        execute_process(COMMAND ${GIT_EXECUTABLE} log -1 --format=%ct
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} ERROR_QUIET
+            OUTPUT_VARIABLE commit_time OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(commit_time)
+            set(REEOT_COMMIT_TIME "${commit_time}")
+        endif()
 
         if(commit)
             set(REEOT_GIT_COMMIT "${commit}")

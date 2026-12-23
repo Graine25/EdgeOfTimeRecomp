@@ -21,6 +21,7 @@
 #include "goliath/text/glyph_pages.h"
 #include "goliath/ui/menu_handles.h"
 #include "mods/mod_manager.h"
+#include "platform/updater.h"
 #include "platform/user_dirs.h"
 
 REX_EXTERN(__imp__eot_GEEngineMgr_LoadMainPackage);
@@ -168,6 +169,11 @@ REX_HOOK_RAW(eot_GEEngineMgr_LoadMainPackage) {
   for (const Package &p : packages) {
     if (!p.language.empty() && language != p.language)
       continue;
+    // The suits arrive by download, so an install may not hold them yet.
+    if (p.id == kReeotSuitsPackageId && !eot::platform::ContentPresent("Data/custom/ReeotSuits.pkz")) {
+      EOT_INFO("[pkg] the remastered suits are not downloaded yet");
+      continue;
+    }
     if (eot::mem::load<uint32_t>(kPackageMgr + kMgrPackages + p.id * 4)) {
       EOT_DEBUG("[pkg] {} (id {:#x}) is already loaded", p.name, p.id);
       continue;

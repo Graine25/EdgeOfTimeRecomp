@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REXGLUE_TAG: nightly-20261002-bd833a2a
-  REXGLUE_VERSION: 0.10.0.24-dev.gbd833a2
+  # v0.10.1 is commit bd833a2a, the one the port was built on as a nightly.
+  REXGLUE_VERSION: 0.10.1
 
 jobs:
   build:
@@ -98,9 +98,13 @@ jobs:
             libasound2-dev libpulse-dev libpipewire-0.3-dev
 
       - name: Fetch the ReXGlue SDK
+        env:
+          SDK_SHA256: ${{ fromJSON('{"win-amd64":"26dbcd19e6976a7ad349917bffc58c1a0f21ad43d71a963d16b623c8e70d1f4d","linux-amd64":"4a6feb3da8d4dbb49fe21434a623de6d02961d9d0c9be5ccbaadb808aca2a11b","mac-arm64":"26bc321d7eef1f55a1d7222a0d9e389b5bf1bca0969a5cca08af17e5338a9e95"}')[matrix.platform] }}
         run: |
           curl -fsSL -o rexglue-sdk.zip \
-            "https://github.com/rexglue/rexglue-sdk/releases/download/${REXGLUE_TAG}/rexglue-sdk-${REXGLUE_VERSION}-${{ matrix.platform }}.zip"
+            "https://github.com/rexglue/rexglue-sdk/releases/download/v${REXGLUE_VERSION}/rexglue-sdk-${REXGLUE_VERSION}-${{ matrix.platform }}.zip"
+          if command -v sha256sum >/dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+          echo "$SDK_SHA256 *rexglue-sdk.zip" | "${sum[@]}" -c -
           mkdir -p .sdk
           cd .sdk
           cmake -E tar xf ../rexglue-sdk.zip
@@ -177,6 +181,11 @@ jobs:
         if: matrix.platform == 'mac-arm64'
         run: scripts/package-macos-app.sh ${{ matrix.preset }}
 
+      # The same bytes on every platform, so one job attaches it to the release.
+      - name: Collect the content packages
+        if: matrix.platform == 'linux-amd64'
+        run: cp out/build/${{ matrix.preset }}/pkz/ReeotSuits.pkz dist/
+
       - uses: actions/upload-artifact@v7
         with:
           name: EdgeOfTimeRecomp-${{ matrix.platform }}
@@ -191,10 +200,15 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
+
+      - name: Write the update manifest
+        run: scripts/release-manifest.sh dist "${{ github.ref_name }}"
 
       - uses: softprops/action-gh-release@v3
         with:

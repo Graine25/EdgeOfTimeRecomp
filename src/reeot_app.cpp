@@ -59,6 +59,7 @@
 #include "goliath/ui/overlays/fps.h"
 #include "ui/watermark.h"
 #include "platform/update_check.h"
+#include "platform/updater.h"
 #include "installer/install_registry.h"
 #include "mods/mod_manager.h"
 #include "gpu/shaders/guest_shaders.h"
@@ -523,6 +524,7 @@ rex::PathConfig ReeotApp::PathsForInstall(const rex::PathConfig &defaults,
   eot::installer::PublishDlc(cfg.install_root / eot::installer::kDlcFolderName, paths.game_data_root,
                              profile_root_);
   eot::mods::Initialize(cfg.install_root, paths.game_data_root, profile_root_);
+  eot::platform::StartUpdateCheck(cfg.install_root, paths.game_data_root);
   EOT_INFO("[install] using the install at {} (recorded by {}; profile {})", cfg.install_root.string(),
            cfg.app_version, profile_root_.string());
   return paths;
@@ -536,6 +538,7 @@ ReeotApp::OnFinalizePaths(const rex::PathConfig &defaults, std::function<void(re
     LoadTranslation(*named);
     eot::installer::PublishDlc(install_root_ / eot::installer::kDlcFolderName, *named, profile_root_);
     eot::mods::Initialize(install_root_, *named, profile_root_);
+    eot::platform::StartUpdateCheck(install_root_, *named);
     rex::PathConfig paths = defaults;
     paths.game_data_root = *named;
     return paths;
