@@ -17,5 +17,9 @@ window Reeot_LeaveWindow type=0 prio=1 rect=0,0,1,1 wide=0,0,1,1
 window Reeot_LeaveText type=4 parent=Reeot_LeaveWindow prio=1 flags=0x1 rect=0.027,0.062,0.948,0.723 style=Reeot_Style_Body string=REEOT_LEAVE_BODY
 window Reeot_LeaveYes type=4 parent=Reeot_LeaveWindow prio=1 flags=0x1 rect=0.040,0.810,0.400,0.150 style=Reeot_Style_Choice string=REEOT_YES textflags=0x30000 align=2,3
 window Reeot_LeaveNo type=4 parent=Reeot_LeaveWindow prio=1 flags=0x1 rect=0.560,0.810,0.400,0.150 style=Reeot_Style_Choice string=REEOT_NO textflags=0x30000 align=0,3
+window Reeot_AskWindow type=0 prio=1 rect=0,0,1,1 wide=0,0,1,1
+window Reeot_AskText type=4 parent=Reeot_AskWindow prio=1 flags=0x1 rect=0.027,0.062,0.948,0.723 style=Reeot_Style_Body
+window Reeot_AskYes type=4 parent=Reeot_AskWindow prio=1 flags=0x1 rect=0.040,0.810,0.400,0.150 style=Reeot_Style_Choice string=REEOT_YES textflags=0x30000 align=2,3
+window Reeot_AskNo type=4 parent=Reeot_AskWindow prio=1 flags=0x1 rect=0.560,0.810,0.400,0.150 style=Reeot_Style_Choice string=REEOT_NO textflags=0x30000 align=0,3
 window Reeot_UpdateNotice type=0 prio=2100 rect=0,0,1,1 wide=0,0,1,1
 window Reeot_UpdateText type=4 parent=Reeot_UpdateNotice prio=1 flags=0x1 rect=0.050,0.890,0.900,0.060 style=Reeot_Style_Body

@@ -20,6 +20,7 @@
 
 REX_EXTERN(__imp__eot_HUDSavegameSelect_UpdateActive); // (this r3, dt f1)
 REX_EXTERN(__imp__eot_LegalScreen_UpdateLegalScreen);  // (this r3, dt f1)
+REX_EXTERN(__imp__eot_TextWnd_SetStringHandle);        // (const uint32 *window r3, string handle r4)
 
 namespace eot::ui::update {
 namespace {
@@ -71,7 +72,7 @@ void Accept() {
 
 bool Block(const PPCContext &ctx, uint8_t *base) {
   if (!g_block)
-    g_block = AllocGuest(ctx, base, kConfigSize + kTextSize);
+    g_block = AllocGuest(ctx, base, kConfigSize + kTextSize + sizeof(uint32_t));
   return g_block != 0;
 }
 
@@ -88,9 +89,18 @@ bool Open(const PPCContext &ctx, uint8_t *base, Popup which, const char *title, 
   eot::mem::store<uint32_t>(g_block, kYesNoVtable);
   eot::mem::store<uint32_t>(g_block + kTitleOff, title_string);
   eot::mem::store<uint32_t>(g_block + kBodyOff, body_string);
-  eot::mem::store<uint32_t>(g_block + kYesNoCfgWindow, hud::Find(ctx, base, NameCrc("Reeot_LeaveWindow")));
-  eot::mem::store<uint32_t>(g_block + kYesNoCfgYes, hud::Find(ctx, base, NameCrc("Reeot_LeaveYes")));
-  eot::mem::store<uint32_t>(g_block + kYesNoCfgNo, hud::Find(ctx, base, NameCrc("Reeot_LeaveNo")));
+  eot::mem::store<uint32_t>(g_block + kYesNoCfgWindow, hud::Find(ctx, base, NameCrc("Reeot_AskWindow")));
+  eot::mem::store<uint32_t>(g_block + kYesNoCfgYes, hud::Find(ctx, base, NameCrc("Reeot_AskYes")));
+  eot::mem::store<uint32_t>(g_block + kYesNoCfgNo, hud::Find(ctx, base, NameCrc("Reeot_AskNo")));
+  // A window of our own draws its own text, not the config's body.
+  const uint32_t text = hud::Find(ctx, base, NameCrc("Reeot_AskText"));
+  if (text != hud::kNoWindow) {
+    eot::mem::store<uint32_t>(g_block + kConfigSize + kTextSize, text);
+    call = ctx;
+    call.r3.u32 = g_block + kConfigSize + kTextSize;
+    call.r4.u32 = body_string;
+    __imp__eot_TextWnd_SetStringHandle(call, base);
+  }
   call = ctx;
   call.r3.u32 = g_block;
   __imp__eot_YesNoWindow_Open(call, base);
@@ -116,11 +126,12 @@ void Offer(const PPCContext &ctx, uint8_t *base) {
 
 // Whether the boot stays on the legal screen for the updater.
 bool Holding() {
-  if (g_popup != Popup::kNone)
-    return true;
   const uint32_t state = Poll().state;
-  if (state == EOT_UPDATE_DOWNLOADING)
+  // The patience is for the check alone, so an open window or a download starts it over.
+  if (g_popup != Popup::kNone || state == EOT_UPDATE_DOWNLOADING) {
+    g_held_at = {};
     return true;
+  }
   const bool waiting = state == EOT_UPDATE_CHECKING || (state == EOT_UPDATE_AVAILABLE && !g_offered) ||
                        (state == EOT_UPDATE_READY && !g_restart_offered);
   if (!waiting) {
