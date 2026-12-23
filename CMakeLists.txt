@@ -5,7 +5,7 @@
 #
 
 cmake_minimum_required(VERSION 3.25)
-project(reeot VERSION 1.0.0 LANGUAGES C CXX)
+project(reeot VERSION 1.2.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -194,13 +194,6 @@ reeot_embed_generated(
     HEADER      "${REEOT_GEN_DIR}/embedded_icons_package.h"
     SOURCES_VAR REEOT_EMBED_ICONS_PACKAGE_SOURCE)
 list(APPEND REEOT_EMBED_PACKAGE_SOURCE ${REEOT_EMBED_ICONS_PACKAGE_SOURCE})
-reeot_embed_generated(
-    INPUT       "${REEOT_SUITS_PKZ_OUTPUT}"
-    NAME        "pkz/ReeotSuits.pkz"
-    ACCESSOR    EmbeddedSuitsPackage
-    HEADER      "${REEOT_GEN_DIR}/embedded_suits_package.h"
-    SOURCES_VAR REEOT_EMBED_SUITS_PACKAGE_SOURCE)
-list(APPEND REEOT_EMBED_PACKAGE_SOURCE ${REEOT_EMBED_SUITS_PACKAGE_SOURCE})
 include(cmake/host_shaders.cmake)
 
 add_custom_target(reeot_shader_cache_regen
@@ -244,6 +237,7 @@ set(REEOT_SOURCES
     src/ui/theme.cpp
     src/ui/watermark.cpp
     src/platform/update_check.cpp
+    src/platform/updater.cpp
     src/installer/install_registry.cpp
     src/installer/self_install.cpp
     src/installer/dlc_publish.cpp
@@ -337,6 +331,7 @@ if(TARGET reeot_GameLogic)
         src/gamelogic/patches/frame_rate.cpp
         src/gamelogic/ui/options_pages.cpp
         src/gamelogic/ui/achievements_page.cpp
+        src/gamelogic/ui/update_prompt.cpp
         src/gamelogic/input/input.cpp)
     target_include_directories(reeot_GameLogic PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src")

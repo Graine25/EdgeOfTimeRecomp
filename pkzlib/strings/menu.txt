@@ -288,3 +288,9 @@ REEOT_VAL_150_PERCENT	150%
 REEOT_VAL_200_PERCENT	200%
 REEOT_OPT_FULLSCREEN_MODE	Fullscreen Mode
 REEOT_DESC_FULLSCREEN_MODE	1: Borderless. 2: Exclusive.
+REEOT_UPDATE_TITLE	Update available
+REEOT_UPDATE_BODY	A new version of the game is ready. Download and install it now?
+REEOT_CONTENT_TITLE	New content
+REEOT_CONTENT_BODY	New content is ready to download. Install it now?
+REEOT_READY_TITLE	Update installed
+REEOT_READY_BODY	Restart the game now to finish?

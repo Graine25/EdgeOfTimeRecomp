@@ -22,6 +22,7 @@
 
 #include "gamelogic/ui/menu_common.h"
 #include "gamelogic/ui/hud_api.h"
+#include "gamelogic/ui/update_prompt.h"
 #include "goliath/controller/pad_actions.h"
 #include "goliath/ui/name_crc.h"
 #include "core/memory_helpers.h"
@@ -2147,6 +2148,8 @@ REX_HOOK_RAW(eot_WindowComponent_Teardown) {
   const uint32_t answer = config ? eot::mem::load<uint32_t>(config + cfg::kYesNoChoice) : 0;
   __imp__eot_WindowComponent_Teardown(ctx, base);
   CallScope scope(ctx, base);
+  if (config && eot::ui::update::PopupClosed(config, answer))
+    return;
   if (config && config == g_config) {
     g_popup_open = false;
     RestoreTablePrompts(ctx, base);
@@ -2244,6 +2247,10 @@ constexpr YesNoLayout kSaveYesNo{68, 144, 152, 172, 72};
 
 REX_HOOK_RAW(eot_HUDSavegameSelect_HandleInputEvent) {
   const uint32_t self = ctx.r3.u32, event = ctx.r4.u32;
+  if (eot::ui::update::Asking()) {
+    ConsumeEvent(event);
+    return;
+  }
   if (self && event && eot::mem::load<uint32_t>(event + kEvtType) == kEvtBack && !g_confirm_pending) {
     ConsumeEvent(event);
     const uint32_t handle = OpenConfirm(ctx, base, self, kSaveYesNo, kHandleLeaveTitle, kHandleLeaveBody,

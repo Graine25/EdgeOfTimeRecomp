@@ -22,6 +22,7 @@
 #include "core/memory_helpers.h"
 #include "gamelogic/ui/hud_api.h"
 #include "gamelogic/ui/menu_common.h"
+#include "gamelogic/ui/update_prompt.h"
 #include "goliath/ui/name_crc.h"
 #include "core/export.h"
 
@@ -819,6 +820,7 @@ void Step(const PPCContext &ctx, uint8_t *base) {
 
 REX_HOOK_RAW(eot_HUDManager_PostUpdate) {
   __imp__eot_HUDManager_PostUpdate(ctx, base);
+  eot::ui::update::Tick(ctx, base);
   using namespace eot::ui::achievements;
   if (!g_scratch) {
     g_scratch = eot::ui::AllocGuest(ctx, base, kToastScratchSize);
